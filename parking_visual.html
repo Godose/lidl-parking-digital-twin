@@ -1,0 +1,1390 @@
+<title>Lidl Parking Twin</title>
+<meta name="claude:viewport-fit-sides" content="cover" />
+<style>
+  /* ---- Λευκό με πορτοκαλί, κάτοψη σε γκρι άσφαλτο ----
+     Palette: πορτοκαλί, πράσινο/πορτοκαλί/κόκκινο για τα modes.
+     Type: Space Grotesk (τίτλοι/HUD) + Inter (κείμενο). Layout: HUD πάνω, καμβάς + γράφημα. */
+  :root {
+    --bg: #fdf0e4;
+    --panel: #ffffff;
+    --panel2: #f7f7f5;
+    --line: #f0d5bf;
+    --fg: #222222;
+    --muted: #66645f;
+    --asphalt: #55585c;
+    --asphalt2: #686b6f;
+    --mark: #f2c200;
+    --ok: #2e7d32;
+    --alert: #a87b00;
+    --crit: #c8102e;
+    --accent: #d95700;
+    --off: #77756f;
+    --car1: #5aa0e0;
+    --road-text: #eeeeea;
+    --car-ok: #74c476;
+    --car-alert: #ffa233;
+    color-scheme: light;
+    font-family:
+      "Inter",
+      system-ui,
+      -apple-system,
+      sans-serif;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    margin: 0;
+  }
+  .wrap {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  h1 {
+    font-family: "Space Grotesk", system-ui, sans-serif;
+    font-weight: 600;
+    font-size: clamp(20px, 3.5vw, 27px);
+    margin: 0;
+    color: var(--accent);
+    padding-bottom: 8px;
+    border-bottom: 4px solid var(--mark);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .sub {
+    color: var(--muted);
+    font-size: 13px;
+    margin: -6px 0 0;
+  }
+
+  /* ---- HUD ---- */
+  .hud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .tile {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 14px;
+    min-width: 112px;
+    flex: 1 1 112px;
+  }
+  .tile .k {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .tile .v {
+    font-family: "Space Grotesk", system-ui, sans-serif;
+    font-size: 22px;
+    font-weight: 600;
+    margin-top: 3px;
+    font-variant-numeric: tabular-nums;
+  }
+  .modebadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .m-NORMAL {
+    color: var(--ok);
+  }
+  .m-ALERT {
+    color: var(--alert);
+  }
+  .m-CRITICAL {
+    color: var(--crit);
+  }
+  .m-OFF {
+    color: var(--off);
+  }
+  .occwrap {
+    flex: 2 1 220px;
+  }
+  .bar {
+    height: 12px;
+    border-radius: 7px;
+    background: #f6e3d3;
+    overflow: hidden;
+    margin-top: 8px;
+    position: relative;
+  }
+  .barfill {
+    height: 100%;
+    width: 0;
+    background: var(--ok);
+    transition:
+      width 0.25s ease,
+      background 0.25s ease;
+  }
+  .tickmark {
+    position: absolute;
+    top: -3px;
+    width: 2px;
+    height: 18px;
+    background: var(--muted);
+    opacity: 0.65;
+  }
+
+  /* ---- Controls ---- */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 14px;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  button {
+    font: inherit;
+    font-weight: 600;
+    color: var(--fg);
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 9px 16px;
+    cursor: pointer;
+    transition:
+      background 0.15s,
+      border-color 0.15s;
+  }
+  button:hover {
+    background: #fde6d3;
+    border-color: #d95700;
+  }
+  button:focus-visible,
+  select:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  .btn-primary:hover {
+    background: #b54800;
+    border-color: #b54800;
+  }
+  .twinbtn.on {
+    background: #e8f2e8;
+    border-color: var(--ok);
+    color: #1f5e23;
+  }
+  .twinbtn.off {
+    background: #eeede9;
+    border-color: var(--off);
+    color: #55534e;
+  }
+  .field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .field label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  select {
+    font: inherit;
+    font-weight: 600;
+    color: var(--fg);
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 9px 12px;
+    cursor: pointer;
+  }
+  .speedbox {
+    flex: 1 1 320px;
+    min-width: 260px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .speedrow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .speedval {
+    font-family: "Space Grotesk", system-ui, sans-serif;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    min-width: 138px;
+    text-align: right;
+    font-size: 14px;
+    color: var(--accent);
+  }
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent);
+    height: 26px;
+    cursor: grab;
+  }
+  input[type="range"]:active {
+    cursor: grabbing;
+  }
+  .hint {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .params {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .params h2 {
+    font-family: "Space Grotesk", system-ui, sans-serif;
+    font-size: 14px;
+    margin: 0 0 10px;
+    font-weight: 600;
+  }
+  .pgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 8px 22px;
+  }
+  .prow {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 8px;
+    align-items: center;
+  }
+  .prow label {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .prow output {
+    font-family: "Space Grotesk", system-ui, sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .prow input {
+    grid-column: 1/-1;
+    width: 100%;
+    height: 20px;
+  }
+  .pfoot {
+    margin-top: 10px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  /* ---- Stage + chart ---- */
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .stage {
+    position: relative;
+    width: 100%;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: var(--asphalt);
+  }
+  canvas#cv {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .banner {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 14px;
+    background: var(--crit);
+    border: 1px solid var(--crit);
+    color: #ffffff;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    white-space: nowrap;
+    max-width: 94%;
+    text-align: center;
+  }
+  .banner.show {
+    opacity: 1;
+  }
+  .chartcard {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px 14px;
+  }
+  .chartcard .k {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  canvas#chart {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .sw {
+    width: 14px;
+    height: 10px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+  footer {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{border:0;border-radius:0;border-right:1px solid var(--line);padding:9px 14px;background:var(--panel2);color:var(--muted)}
+  .seg button:last-child{border-right:0}
+  .seg button.active{color:#fff;background:var(--accent);border-color:var(--accent)}
+  .cmpwrap{overflow-x:auto}
+  table.cmp{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+  table.cmp th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:right;padding:6px 8px;font-weight:500;white-space:nowrap}
+  table.cmp td{text-align:right;padding:8px;border-top:1px solid var(--line);white-space:nowrap}
+  table.cmp th:first-child,table.cmp td:first-child{text-align:left}
+  table.cmp tr.sel td{background:rgba(217,87,0,.10)}
+  .cdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:middle}
+  .good{color:var(--ok)} .bad{color:var(--crit)}
+  .wrap > div:first-child { background: var(--accent); border-radius: 12px; padding: 16px 18px; }
+  h1 { color: #fff; border: 0; padding: 0; }
+  .tile { border-top: 4px solid var(--accent); }
+  .params h2, .chartcard .k { color: var(--accent); }
+  table.cmp th { background: #fde6d3; color: #7a3100; }
+</style>
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap"
+/>
+
+<div class="wrap">
+  <div>
+    <h1>Ψηφιακό Δίδυμο - Parking Lidl</h1>
+  </div>
+
+  <!-- HUD -->
+  <div class="hud">
+    <div class="tile">
+      <div class="k">Ημέρα &amp; ώρα</div>
+      <div class="v" id="clock">—</div>
+    </div>
+    <div class="tile occwrap">
+      <div class="k">Πληρότητα</div>
+      <div class="v">
+        <span id="occnum">0</span>/<span id="capnum">80</span> ·
+        <span id="occpct">0%</span>
+      </div>
+      <div class="bar">
+        <div class="barfill" id="barfill"></div>
+        <div class="tickmark" id="tick75"></div>
+        <div class="tickmark" id="tick90"></div>
+      </div>
+    </div>
+    <div class="tile">
+      <div class="k">Κατάσταση Twin</div>
+      <div class="v">
+        <span class="modebadge m-NORMAL" id="modebadge"
+          ><span class="dot"></span><span id="modetext">NORMAL</span></span
+        >
+      </div>
+    </div>
+    <div class="tile">
+      <div class="k">Ανοιχτά ταμεία (μ)</div>
+      <div class="v" id="regs">2</div>
+    </div>
+    <div class="tile">
+      <div class="k" id="predk">Πρόβλεψη</div>
+      <div class="v" id="predv">—</div>
+    </div>
+    <div class="tile">
+      <div class="k">Μπάρα</div>
+      <div class="v" id="barrier">ΑΝΟΙΧΤΗ</div>
+    </div>
+    <div class="tile">
+      <div class="k">Χαμένοι πελάτες</div>
+      <div class="v" id="lost" style="color: var(--crit)">0</div>
+    </div>
+  </div>
+
+  <div class="params">
+    <h2>Παράμετροι Digital Twin</h2>
+    <div class="pgrid" id="pgrid"></div>
+    <div class="pfoot">
+      <button id="defbtn">Επαναφορά προεπιλογών</button>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <button class="btn-primary" id="playbtn">⏸ Παύση</button>
+    <button id="resetbtn">↺ Επανεκκίνηση</button>
+    <div class="seg" id="seg" role="group" aria-label="Σενάριο στην κάτοψη">
+      <button data-i="0">Προσομοίωση (χωρίς DT)</button>
+      <button data-i="1" class="active">DT με πρόβλεψη</button>
+    </div>
+    <div class="field">
+      <label for="day">Ημέρα</label>
+      <select id="day">
+        <option value="0" selected>Δευτέρα</option>
+        <option value="1">Τρίτη</option>
+        <option value="2">Τετάρτη</option>
+        <option value="3">Πέμπτη</option>
+        <option value="4">Παρασκευή</option>
+        <option value="5">Σάββατο</option>
+        <option value="6">Κυριακή (κλειστά)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="hour">Ώρα</label>
+      <select id="hour"></select>
+    </div>
+    <div class="speedbox">
+      <div class="speedrow">
+        <label
+          class="hint"
+          for="speed"
+          style="text-transform: uppercase; letter-spacing: 0.08em"
+          >Ταχύτητα</label
+        >
+        <input type="range" id="speed" min="1" max="300" step="1" value="15" />
+        <span class="speedval" id="speedval">15× (15 min/s)</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="params">
+    <h2>Σύγκριση σεναρίων — ίδια ζήτηση και για τα δύο</h2>
+    <div class="cmpwrap">
+      <table class="cmp">
+        <thead><tr><th>Σενάριο</th><th>Χαμένοι πελάτες</th><th>vs χωρίς DT</th><th>Μπάρα κλειστή (λ.)</th><th>Γεμάτο (λ.)</th><th>Μέγ. πληρότητα</th><th>Μέσα ταμεία</th></tr></thead>
+        <tbody id="cmpbody"></tbody>
+      </table>
+    </div>
+    <p class="hint" style="margin:8px 0 0">Η κάτοψη δείχνει το σενάριο που επιλέγεις πάνω. Και τα δύο τρέχουν παράλληλα με την ίδια ζήτηση πελατών.</p>
+  </div>
+
+  <div class="grid2">
+    <!-- Scene -->
+    <div class="stage">
+      <canvas
+        id="cv"
+        width="960"
+        height="600"
+        aria-label="Κάτοψη χώρου στάθμευσης"
+      ></canvas>
+      <div class="banner" id="banner">
+        ⛔ 90%+ — Μπάρα κλειστή, όλα τα ταμεία ανοιχτά για αποσυμφόρηση
+      </div>
+    </div>
+    <!-- Live chart -->
+    <div class="chartcard">
+      <div class="k">Πληρότητα — σύγκριση σεναρίων (τελευταίες ~4 ώρες)</div>
+      <canvas
+        id="chart"
+        width="920"
+        height="150"
+        aria-label="Γράφημα πληρότητας"
+      ></canvas>
+      <div class="legend" style="margin-top:8px">
+        <span><i class="sw" style="background:#8f8c85"></i> Χωρίς DT</span>
+        <span><i class="sw" style="background:#d95700"></i> DT με πρόβλεψη</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span
+      ><i class="sw" style="background: var(--car1)"></i> Κινούμενο
+      αυτοκίνητο</span
+    >
+    <span><i class="sw" style="background: var(--car-ok)"></i> Ψωνίζει</span>
+    <span
+      ><i class="sw" style="background: var(--car-alert)"></i> Έτοιμο να φύγει</span
+    >
+    <span
+      ><i class="sw" style="background: var(--mark); height: 4px"></i> Ελεύθερη
+      θέση</span
+    >
+  </div>
+</div>
+
+<script>
+  (function () {
+    "use strict";
+    const cv = document.getElementById("cv"),
+      ctx = cv.getContext("2d");
+    const ch = document.getElementById("chart"),
+      cctx = ch.getContext("2d");
+    const W = 960,
+      H = 600,
+      CW = 920,
+      CH = 150;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = W * dpr;
+    cv.height = H * dpr;
+    ctx.scale(dpr, dpr);
+    ch.width = CW * dpr;
+    ch.height = CH * dpr;
+    cctx.scale(dpr, dpr);
+
+    // -------- Παράμετροι (ίδιες με τον Python) --------
+    let CAP = 80,
+      PRED_H = 30;
+    const OPEN_H = 8,
+      CLOSE_H = 21;
+    let BASE_LAM = 0.9,
+      PEAK_LAM = 2.4;
+    const PEAK_CENTERS = [11, 13, 19],
+      PEAK_W = 1.1;
+    const DAY_INTENSITY = [0.8, 0.8, 0.85, 0.95, 1.15, 1.35, 0.0];
+    const DAY_NAMES = [
+      "Δευτέρα",
+      "Τρίτη",
+      "Τετάρτη",
+      "Πέμπτη",
+      "Παρασκευή",
+      "Σάββατο",
+      "Κυριακή",
+    ];
+    const CLOSED_DAYS = [6];
+    let MU_PER_REG = 0.45;
+    let REG_NORMAL = 2,
+      REG_ALERT = 3,
+      REG_MAX = 5;
+    let TH_ALERT = 0.75,
+      TH_CRIT = 0.9,
+      HYST = 0.05;
+    let SHOP_MIN = 8,
+      SHOP_MAX = 38;
+    const CAR_PX_PER_SIMMIN = 120;
+    const MAXHIST = 240;
+
+    // -------- Γεωμετρία (960x600) --------
+    const LANE_X = 80,
+      EXIT_X = 910,
+      ENTRY = { x: LANE_X, y: 585 };
+    let COLS = 8,
+      AISLES = 5,
+      UNIT = 100,
+      PITCH = 100,
+      SPOT_W = 78;
+    const SPOT_H = 28;
+    const colX = (c) => 150 + c * PITCH,
+      unitTop = (a) => 50 + a * UNIT,
+      aisleY = (a) => unitTop(a) + UNIT / 2;
+    let spots = [];
+    function buildSpots() {
+      AISLES = Math.min(5, Math.max(3, Math.ceil(CAP / 16)));
+      COLS = Math.ceil(CAP / (2 * AISLES));
+      UNIT = 500 / AISLES;
+      PITCH = Math.min(100, 740 / COLS);
+      SPOT_W = PITCH * 0.78;
+      spots = [];
+      outer: for (let a = 0; a < AISLES; a++)
+        for (let c = 0; c < COLS; c++) {
+          for (const dy of [-34, 34]) {
+            if (spots.length >= CAP) break outer;
+            spots.push({ x: colX(c), y: aisleY(a) + dy, aisle: a, occ: false });
+          }
+        }
+    }
+    buildSpots();
+
+    // -------- RNG --------
+    function poisson(lam) {
+      if (lam <= 0) return 0;
+      const L = Math.exp(-lam);
+      let k = 0,
+        p = 1;
+      do {
+        k++;
+        p *= Math.random();
+      } while (p > L);
+      return k - 1;
+    }
+    const rand = (a, b) => a + Math.random() * (b - a);
+
+    function arrivalRate(simMin) {
+      const day = Math.floor(simMin / 1440) % 7,
+        hour = (simMin % 1440) / 60;
+      if (CLOSED_DAYS.includes(day)) return 0;
+      if (hour < OPEN_H || hour >= CLOSE_H) return 0;
+      let r = BASE_LAM;
+      for (const c of PEAK_CENTERS)
+        r = Math.max(
+          r,
+          BASE_LAM +
+            (PEAK_LAM - BASE_LAM) *
+              Math.exp(-((hour - c) ** 2) / (2 * PEAK_W ** 2)),
+        );
+      return r * DAY_INTENSITY[day];
+    }
+
+    // -------- Κατάσταση (2 παράλληλα σενάρια) --------
+    const SCEN = [
+      { id: "sim", name: "Προσομοίωση (χωρίς DT)", color: "#8f8c85" },
+      { id: "pred", name: "DT με πρόβλεψη", color: "#d95700" },
+    ];
+    let sc = [],
+      state,
+      sel = 1,
+      minuteAcc = 0;
+    function startMin() {
+      const d = +document.getElementById("day").value;
+      return d * 1440 + OPEN_H * 60;
+    }
+    function newState(t) {
+      return {
+        simMin: t,
+        spots: spots.map((p) => ({ ...p, occ: false })),
+        cars: [],
+        mode: "NORMAL",
+        pmode: "NORMAL",
+        effMode: "NORMAL",
+        byPred: false,
+        registers: REG_NORMAL,
+        barrierOpen: true,
+        barrierAngle: 0,
+        lost: 0,
+        hist: [],
+        predOcc: 0,
+        peak: 0,
+        fullMin: 0,
+        closedMin: 0,
+        regSum: 0,
+        mins: 0,
+      };
+    }
+    function reset() {
+      buildSpots();
+      const t = startMin();
+      sc = SCEN.map(() => newState(t));
+      state = sc[sel];
+      minuteAcc = 0;
+      updateHUD();
+    }
+
+    // -------- Αυτοκίνητο --------
+    function makeCar(spot) {
+      spot.occ = true;
+      const laneIn = LANE_X - 10,
+        ax = aisleY(spot.aisle);
+      return {
+        spot,
+        state: "ENTER",
+        shop: 0,
+        x: ENTRY.x,
+        y: 620,
+        angle: -Math.PI / 2,
+        path: [
+          { x: laneIn, y: 620 },
+          { x: laneIn, y: ax - 8 },
+          { x: spot.x, y: ax - 8 },
+          { x: spot.x, y: spot.y },
+        ],
+        pi: 0,
+        _ax: ax,
+      };
+    }
+    function sendCarOut(car) {
+      const s = car.spot;
+      car.state = "LEAVE";
+      car.path = [
+        { x: s.x, y: car._ax + 8 },
+        { x: EXIT_X, y: car._ax + 8 },
+        { x: EXIT_X, y: 640 },
+      ];
+      car.pi = 0;
+    }
+    function advanceCar(car, dist) {
+      while (dist > 0 && car.pi < car.path.length) {
+        const t = car.path[car.pi],
+          dx = t.x - car.x,
+          dy = t.y - car.y,
+          d = Math.hypot(dx, dy);
+        if (d <= dist) {
+          car.x = t.x;
+          car.y = t.y;
+          dist -= d;
+          car.pi++;
+          if (d > 0.5) car.angle = Math.atan2(dy, dx);
+        } else {
+          car.x += (dx / d) * dist;
+          car.y += (dy / d) * dist;
+          car.angle = Math.atan2(dy, dx);
+          dist = 0;
+        }
+      }
+      return car.pi >= car.path.length;
+    }
+
+    // -------- Digital Twin --------
+    const RANK = { NORMAL: 0, ALERT: 1, CRITICAL: 2 },
+      MODES = ["NORMAL", "ALERT", "CRITICAL"];
+    function stepMode(m, fill) {
+      if (m === "NORMAL") {
+        if (fill >= TH_CRIT) return "CRITICAL";
+        if (fill >= TH_ALERT) return "ALERT";
+      } else if (m === "ALERT") {
+        if (fill >= TH_CRIT) return "CRITICAL";
+        if (fill < TH_ALERT - HYST) return "NORMAL";
+      } else if (m === "CRITICAL") {
+        if (fill < TH_CRIT - HYST) return "ALERT";
+      }
+      return m;
+    }
+    // Πρόβλεψη πληρότητας σε PRED_H λεπτά: τώρα + αναμενόμενες αφίξεις
+    // (από το εβδομαδιαίο προφίλ) − αποχωρήσεις (όσοι τελειώνουν το ψώνισμα,
+    // με όριο τη δυναμικότητα των ταμείων στην κανονική λειτουργία).
+    function forecastOcc(s, futArr) {
+      let leaving = 0,
+        soon = 0;
+      for (const c of s.cars) {
+        if (c.state === "LEAVE") leaving++;
+        else if (c.shop <= PRED_H) soon++;
+      }
+      const dep = Math.min(soon, REG_NORMAL * MU_PER_REG * PRED_H);
+      return Math.max(0, s.cars.length - leaving + futArr - dep);
+    }
+    function decide(s, kind) {
+      s.byPred = false;
+      if (kind === "sim") {
+        s.mode = s.effMode = "OFF";
+        s.registers = REG_NORMAL;
+        s.barrierOpen = true;
+        return;
+      }
+      s.mode = stepMode(s.mode === "OFF" ? "NORMAL" : s.mode, s.cars.length / CAP);
+      let eff = RANK[s.mode];
+      if (kind === "pred") {
+        s.pmode = stepMode(s.pmode, s.predOcc / CAP);
+        if (RANK[s.pmode] > eff) {
+          eff = RANK[s.pmode];
+          s.byPred = true;
+        }
+      }
+      s.registers = [REG_NORMAL, REG_ALERT, REG_MAX][eff];
+      s.barrierOpen = s.mode !== "CRITICAL"; // μπάρα: μόνο με πραγματική πληρότητα
+      s.effMode = MODES[eff];
+    }
+
+    function minuteStep(s, kind, demand, shops, futArr) {
+      s.predOcc = forecastOcc(s, futArr);
+      decide(s, kind);
+      const open = arrivalRate(s.simMin) > 0;
+      if (!s.barrierOpen) {
+        s.lost += demand; // μπάρα κλειστή -> όλοι χάνονται
+      } else {
+        const free = s.spots.filter((p) => !p.occ);
+        const accepted = Math.min(demand, free.length);
+        s.lost += demand - accepted; // γεμάτο -> υπόλοιποι χάνονται
+        for (let i = 0; i < accepted; i++) {
+          const spot = free.splice(Math.floor(Math.random() * free.length), 1)[0];
+          const car = makeCar(spot);
+          car.shop = shops[i];
+          s.cars.push(car);
+        }
+      }
+      // Αποχωρήσεις (περιορισμένες από τα ταμεία)
+      const ready = s.cars.filter((c) => c.state === "PARK" && c.shop <= 0);
+      let capac = poisson(s.registers * MU_PER_REG);
+      for (let i = 0; i < ready.length && capac > 0; i++) {
+        sendCarOut(ready[i]);
+        capac--;
+      }
+      s.hist.push(s.cars.length);
+      if (s.hist.length > MAXHIST) s.hist.shift();
+      s.peak = Math.max(s.peak, s.cars.length);
+      if (open) {
+        s.mins++;
+        s.regSum += s.registers;
+        if (s.cars.length >= CAP) s.fullMin++;
+        if (!s.barrierOpen) s.closedMin++;
+      }
+      s.simMin++;
+    }
+    // Ίδια ζήτηση για όλα τα σενάρια -> δίκαιη σύγκριση
+    function stepAll() {
+      const t = sc[0].simMin,
+        demand = poisson(arrivalRate(t)),
+        shops = [];
+      for (let i = 0; i < demand; i++) shops.push(rand(SHOP_MIN, SHOP_MAX));
+      let fut = 0;
+      for (let k = 0; k < PRED_H; k++) fut += arrivalRate(t + k);
+      sc.forEach((s, i) => minuteStep(s, SCEN[i].id, demand, shops, fut));
+    }
+
+    // -------- Ζωγραφική πίστας --------
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+    const css = getComputedStyle(document.documentElement),
+      C = (n) => css.getPropertyValue(n).trim();
+    function drawScene() {
+      ctx.fillStyle = C("--asphalt");
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = C("--asphalt2");
+      ctx.fillRect(LANE_X - 28, 40, 56, 560);
+      ctx.fillRect(EXIT_X - 28, 40, 56, 560);
+      for (let a = 0; a < AISLES; a++)
+        ctx.fillRect(120, aisleY(a) - 16, 760, 32);
+      for (const s of state.spots) {
+        ctx.strokeStyle = C("--mark");
+        ctx.globalAlpha = s.occ ? 0.25 : 0.85;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(s.x - SPOT_W / 2, s.y - SPOT_H / 2, SPOT_W, SPOT_H);
+        ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = C("--asphalt");
+      ctx.fillRect(LANE_X - 28, 566, 56, 16);
+      const ba = state.barrierAngle;
+      ctx.save();
+      ctx.translate(LANE_X - 26, 574);
+      ctx.rotate(-Math.PI / 2 + (ba * Math.PI) / 2);
+      ctx.fillStyle = ba > 0.5 ? "#e5304a" : C("--car-ok");
+      roundRect(ctx, 0, -5, 54, 10, 4);
+      ctx.fill();
+      ctx.fillStyle = "rgba(0,0,0,.35)";
+      for (let i = 6; i < 50; i += 14) ctx.fillRect(i, -5, 6, 10);
+      ctx.restore();
+      ctx.fillStyle = C("--road-text");
+      ctx.font = "11px Inter,sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("ΕΙΣΟΔΟΣ", LANE_X, 598);
+      ctx.fillStyle = C("--car-ok");
+      ctx.fillRect(EXIT_X - 28, 566, 56, 3);
+      ctx.fillStyle = C("--road-text");
+      ctx.fillText("ΕΞΟΔΟΣ", EXIT_X, 598);
+      ctx.fillText("▲ είσοδος", LANE_X, 56);
+      ctx.fillText("έξοδος ▼", EXIT_X, 56);
+      for (const car of state.cars) drawCar(car);
+    }
+    function drawCar(car) {
+      const col =
+        car.state === "PARK"
+          ? car.shop <= 0
+            ? C("--car-alert")
+            : C("--car-ok")
+          : C("--car1");
+      ctx.save();
+      ctx.translate(car.x, car.y);
+      ctx.rotate(car.angle);
+      ctx.fillStyle = "rgba(0,0,0,.35)";
+      roundRect(ctx, -16, -8, 34, 17, 4);
+      ctx.fill();
+      ctx.fillStyle = col;
+      roundRect(ctx, -17, -9, 34, 18, 4);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.28)";
+      roundRect(ctx, 4, -6, 8, 12, 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // -------- Ζωγραφική γραφήματος --------
+    function drawChart() {
+      const padL = 34,
+        padR = 10,
+        padT = 10,
+        padB = 16,
+        w = CW - padL - padR,
+        h = CH - padT - padB;
+      cctx.clearRect(0, 0, CW, CH);
+      cctx.fillStyle = C("--panel2");
+      roundRect(cctx, padL, padT, w, h, 6);
+      cctx.fill();
+      const Y = (f) => padT + h - f * h;
+      // grid + labels
+      cctx.textAlign = "right";
+      cctx.font = "10px Inter,sans-serif";
+      for (const f of [0, 0.25, 0.5, 0.75, 1]) {
+        cctx.strokeStyle = "rgba(0,0,0,.09)";
+        cctx.lineWidth = 1;
+        cctx.beginPath();
+        cctx.moveTo(padL, Y(f));
+        cctx.lineTo(padL + w, Y(f));
+        cctx.stroke();
+        cctx.fillStyle = C("--muted");
+        cctx.fillText(Math.round(f * 100) + "%", padL - 5, Y(f) + 3);
+      }
+      // κατώφλια 75% / 90%
+      function thr(f, color) {
+        cctx.strokeStyle = color;
+        cctx.setLineDash([5, 4]);
+        cctx.lineWidth = 1.3;
+        cctx.beginPath();
+        cctx.moveTo(padL, Y(f));
+        cctx.lineTo(padL + w, Y(f));
+        cctx.stroke();
+        cctx.setLineDash([]);
+      }
+      thr(TH_ALERT, C("--alert"));
+      thr(TH_CRIT, C("--crit"));
+      // γραμμές πληρότητας: τα 2 σενάρια, το επιλεγμένο πιο έντονο
+      const n = MAXHIST,
+        x = (i) => padL + (i / (n - 1)) * w;
+      const order = [1 - sel, sel];
+      for (const si of order) {
+        const hist = sc[si].hist;
+        if (hist.length < 2) continue;
+        const off = n - hist.length,
+          isSel = si === sel;
+        cctx.beginPath();
+        for (let i = 0; i < hist.length; i++) {
+          const px = x(off + i),
+            py = Y(Math.min(1, hist[i] / CAP));
+          i ? cctx.lineTo(px, py) : cctx.moveTo(px, py);
+        }
+        cctx.strokeStyle = SCEN[si].color;
+        cctx.globalAlpha = isSel ? 1 : 0.55;
+        cctx.lineWidth = isSel ? 2.4 : 1.4;
+        cctx.stroke();
+        cctx.globalAlpha = 1;
+        if (isSel) {
+          const lastF = Math.min(1, hist[hist.length - 1] / CAP);
+          cctx.fillStyle = SCEN[si].color;
+          cctx.beginPath();
+          cctx.arc(x(off + hist.length - 1), Y(lastF), 3.4, 0, 7);
+          cctx.fill();
+        }
+      }
+    }
+
+    // -------- HUD --------
+    const el = (id) => document.getElementById(id);
+    function updateHUD() {
+      const occ = state.cars.length,
+        pct = Math.round((occ / CAP) * 100);
+      el("occnum").textContent = occ;
+      el("capnum").textContent = CAP;
+      el("occpct").textContent = pct + "%";
+      const bf = el("barfill");
+      bf.style.width = pct + "%";
+      bf.style.background =
+        state.effMode === "CRITICAL"
+          ? C("--crit")
+          : state.effMode === "ALERT"
+            ? C("--alert")
+            : pct >= 100
+              ? C("--crit")
+              : C("--ok");
+      el("modebadge").className = "modebadge m-" + state.effMode;
+      el("modetext").textContent =
+        state.effMode === "OFF"
+          ? "ΧΩΡΙΣ ΕΛΕΓΧΟ"
+          : state.effMode + (state.byPred ? " (πρόβλεψη)" : "");
+      el("predk").textContent = "Πρόβλεψη +" + PRED_H + "′";
+      el("predv").textContent =
+        "~" + Math.round(state.predOcc) + " · " + Math.round((state.predOcc / CAP) * 100) + "%";
+      el("regs").textContent = state.registers;
+      el("barrier").textContent = state.barrierOpen ? "ΑΝΟΙΧΤΗ" : "ΚΛΕΙΣΤΗ";
+      el("barrier").style.color = state.barrierOpen ? C("--ok") : C("--crit");
+      el("lost").textContent = state.lost;
+      const day = DAY_NAMES[Math.floor(state.simMin / 1440) % 7],
+        m = state.simMin % 1440;
+      if (document.activeElement !== hourSel) {
+        const hh = Math.floor(m / 60);
+        hourSel.value = hh >= OPEN_H && hh <= CLOSE_H ? hh : "";
+      }
+      el("clock").textContent =
+        `${day} ${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+      el("tick75").style.left = TH_ALERT * 100 + "%";
+      el("tick90").style.left = TH_CRIT * 100 + "%";
+      el("banner").textContent =
+        "⛔ " +
+        Math.round(TH_CRIT * 100) +
+        "%+ — Μπάρα κλειστή, όλα τα ταμεία ανοιχτά για αποσυμφόρηση";
+      el("banner").classList.toggle("show", !state.barrierOpen);
+      updateCmp();
+    }
+
+    // -------- Πίνακας σύγκρισης --------
+    const cmpBody = document.getElementById("cmpbody");
+    SCEN.forEach((sn, i) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td><i class="cdot" style="background:${sn.color}"></i>${sn.name}</td><td data-c="lost"></td><td data-c="vs"></td><td data-c="closed"></td><td data-c="full"></td><td data-c="peak"></td><td data-c="regs"></td>`;
+      cmpBody.appendChild(tr);
+    });
+    function updateCmp() {
+      const base = sc[0].lost;
+      [...cmpBody.children].forEach((tr, i) => {
+        const s = sc[i],
+          q = (c) => tr.querySelector(`[data-c=${c}]`);
+        tr.className = i === sel ? "sel" : "";
+        q("lost").textContent = s.lost;
+        const vs = q("vs");
+        if (i === 0 || base === 0) {
+          vs.textContent = "—";
+          vs.className = "";
+        } else {
+          const d = Math.round(((s.lost - base) / base) * 100);
+          vs.textContent = (d > 0 ? "+" : d < 0 ? "−" : "") + Math.abs(d) + "%";
+          vs.className = d < 0 ? "good" : d > 0 ? "bad" : "";
+        }
+        q("closed").textContent = s.closedMin;
+        q("full").textContent = s.fullMin;
+        q("peak").textContent = Math.round((s.peak / CAP) * 100) + "%";
+        q("regs").textContent = s.mins ? (s.regSum / s.mins).toFixed(2) : "—";
+      });
+    }
+
+    // -------- Loop --------
+    let running = true,
+      last = performance.now(),
+      speed = 15;
+    function frame(now) {
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      if (running) {
+        const simDelta = dt * speed;
+        minuteAcc += simDelta;
+        let steps = 0;
+        while (minuteAcc >= 1 && steps < 400) {
+          stepAll();
+          minuteAcc -= 1;
+          steps++;
+        }
+        const moveDist = dt * speed * CAR_PX_PER_SIMMIN;
+        for (const s of sc) {
+          for (const car of s.cars)
+            if (car.state === "PARK" && car.shop > 0) car.shop -= simDelta;
+          for (let i = s.cars.length - 1; i >= 0; i--) {
+            const car = s.cars[i];
+            if (car.state === "ENTER") {
+              if (advanceCar(car, moveDist)) car.state = "PARK";
+            } else if (car.state === "LEAVE") {
+              if (advanceCar(car, moveDist)) {
+                car.spot.occ = false;
+                s.cars.splice(i, 1);
+              }
+            }
+          }
+          const target = s.barrierOpen ? 0 : 1;
+          s.barrierAngle += (target - s.barrierAngle) * Math.min(1, dt * 6);
+        }
+        updateHUD();
+      }
+      drawScene();
+      drawChart();
+      requestAnimationFrame(frame);
+    }
+
+    // -------- Controls --------
+    el("playbtn").addEventListener("click", () => {
+      running = !running;
+      last = performance.now();
+      el("playbtn").textContent = running ? "⏸ Παύση" : "▶ Συνέχεια";
+    });
+    el("resetbtn").addEventListener("click", reset);
+    el("seg").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-i]");
+      if (!b) return;
+      sel = +b.dataset.i;
+      state = sc[sel];
+      [...el("seg").children].forEach((x) => x.classList.toggle("active", x === b));
+      updateHUD();
+    });
+    el("day").addEventListener("change", () => {
+      for (const s of sc) {
+        s.simMin = +el("day").value * 1440 + (s.simMin % 1440);
+        s.hist = [];
+      }
+      updateHUD();
+    });
+    const hourSel = el("hour");
+    for (let h = OPEN_H; h <= CLOSE_H; h++) {
+      const o = document.createElement("option");
+      o.value = h;
+      o.textContent =
+        String(h).padStart(2, "0") +
+        ":00" +
+        (h === OPEN_H ? " (άνοιγμα)" : h === CLOSE_H ? " (κλείσιμο)" : "");
+      hourSel.appendChild(o);
+    }
+    hourSel.addEventListener("change", () => {
+      for (const s of sc) {
+        s.simMin = Math.floor(s.simMin / 1440) * 1440 + +hourSel.value * 60;
+        s.hist = [];
+      }
+      minuteAcc = 0;
+      updateHUD();
+      hourSel.blur();
+    });
+    const sp = el("speed");
+    function setSpeed(v) {
+      speed = +v;
+      el("speedval").textContent = `${v}× (${v} min/s)`;
+    }
+    sp.addEventListener("input", (e) => setSpeed(e.target.value));
+
+    // -------- Sliders παραμέτρων --------
+    // [id, ετικέτα, min, max, step, προεπιλογή, setter, μορφή]
+    const PARAMS = [
+      [
+        "cap",
+        "Χωρητικότητα (θέσεις)",
+        40,
+        150,
+        1,
+        80,
+        (v) => {
+          CAP = v;
+        },
+        (v) => v,
+        true,
+      ],
+      [
+        "base",
+        "Βασικός ρυθμός αφίξεων (αυτ./λεπτό)",
+        0.3,
+        2,
+        0.05,
+        0.9,
+        (v) => {
+          BASE_LAM = v;
+          if (PEAK_LAM < v) PEAK_LAM = v;
+        },
+        (v) => v.toFixed(2),
+      ],
+      [
+        "peak",
+        "Ρυθμός αιχμής (αυτ./λεπτό)",
+        1,
+        5,
+        0.1,
+        2.4,
+        (v) => {
+          PEAK_LAM = v;
+        },
+        (v) => v.toFixed(1),
+      ],
+      [
+        "regn",
+        "Ταμεία — κανονικά",
+        1,
+        5,
+        1,
+        2,
+        (v) => {
+          REG_NORMAL = v;
+        },
+        (v) => v,
+      ],
+      [
+        "rega",
+        "Ταμεία — ALERT",
+        2,
+        7,
+        1,
+        3,
+        (v) => {
+          REG_ALERT = v;
+        },
+        (v) => v,
+      ],
+      [
+        "regm",
+        "Ταμεία — CRITICAL (μέγιστα)",
+        3,
+        10,
+        1,
+        5,
+        (v) => {
+          REG_MAX = v;
+        },
+        (v) => v,
+      ],
+      [
+        "mu",
+        "Εξυπηρέτηση ανά ταμείο (μ)",
+        0.2,
+        1,
+        0.05,
+        0.45,
+        (v) => {
+          MU_PER_REG = v;
+        },
+        (v) => v.toFixed(2),
+      ],
+      [
+        "tha",
+        "Κατώφλι ALERT",
+        50,
+        85,
+        1,
+        75,
+        (v) => {
+          TH_ALERT = v / 100;
+          if (TH_CRIT <= TH_ALERT + 0.02) TH_CRIT = TH_ALERT + 0.02;
+        },
+        (v) => v + "%",
+      ],
+      [
+        "thc",
+        "Κατώφλι CRITICAL",
+        80,
+        98,
+        1,
+        90,
+        (v) => {
+          TH_CRIT = v / 100;
+          if (TH_ALERT >= TH_CRIT - 0.02) TH_ALERT = TH_CRIT - 0.02;
+        },
+        (v) => v + "%",
+      ],
+      [
+        "hys",
+        "Υστέρηση (hysteresis)",
+        1,
+        15,
+        1,
+        5,
+        (v) => {
+          HYST = v / 100;
+        },
+        (v) => v + "%",
+      ],
+      [
+        "smin",
+        "Ελάχιστος χρόνος ψωνίσματος (λεπτά)",
+        3,
+        20,
+        1,
+        8,
+        (v) => {
+          SHOP_MIN = v;
+          if (SHOP_MAX < v) SHOP_MAX = v;
+        },
+        (v) => v,
+      ],
+      [
+        "smax",
+        "Μέγιστος χρόνος ψωνίσματος (λεπτά)",
+        20,
+        60,
+        1,
+        38,
+        (v) => {
+          SHOP_MAX = v;
+        },
+        (v) => v,
+      ],
+      [
+        "ph",
+        "Ορίζοντας πρόβλεψης (λεπτά)",
+        10,
+        60,
+        5,
+        30,
+        (v) => {
+          PRED_H = v;
+        },
+        (v) => v + "′",
+      ],
+    ];
+    const pgrid = el("pgrid"),
+      pin = {};
+    for (const [id, lab, mn, mx, st, def, set, fmt, needReset] of PARAMS) {
+      const row = document.createElement("div");
+      row.className = "prow";
+      row.innerHTML = `<label for="p_${id}">${lab}</label><output id="o_${id}"></output><input type="range" id="p_${id}" min="${mn}" max="${mx}" step="${st}" value="${def}">`;
+      pgrid.appendChild(row);
+      const inp = row.querySelector("input"),
+        out = row.querySelector("output");
+      pin[id] = inp;
+      inp.addEventListener("input", () => {
+        set(+inp.value);
+        syncParams();
+        if (needReset) reset();
+        else updateHUD();
+      });
+      out.textContent = fmt(def);
+    }
+    function syncParams() {
+      // επαναφέρει τα sliders που προσαρμόστηκαν αυτόματα
+      const vals = {
+        cap: CAP,
+        base: BASE_LAM,
+        peak: PEAK_LAM,
+        regn: REG_NORMAL,
+        rega: REG_ALERT,
+        regm: REG_MAX,
+        mu: MU_PER_REG,
+        tha: Math.round(TH_ALERT * 100),
+        thc: Math.round(TH_CRIT * 100),
+        hys: Math.round(HYST * 100),
+        smin: SHOP_MIN,
+        smax: SHOP_MAX,
+        ph: PRED_H,
+      };
+      for (const p of PARAMS) {
+        pin[p[0]].value = vals[p[0]];
+        el("o_" + p[0]).textContent = p[7](+pin[p[0]].value);
+      }
+    }
+    el("defbtn").addEventListener("click", () => {
+      for (const p of PARAMS) p[6](p[5]);
+      syncParams();
+      reset();
+    });
+
+    reset();
+    setSpeed(sp.value);
+    requestAnimationFrame(frame);
+  })();
+</script>
